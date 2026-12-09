@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "Muse Auto Approve",
-  "version": "1.2.0",
-  "description": "Auto-clicks Allow / Always allow on Muse approval cards. Fixed or random intervals for checks, page poll, and cooldown.",
-  "permissions": ["alarms", "storage", "tabs", "scripting", "webNavigation"],
+  "name": "Muse Auto Approve — Facebook Likes & Comments Helper",
+  "version": "1.3.0",
+  "description": "Setup guide for Muse + Facebook: choose Like/Comment, send instructions to Muse, then auto-click Allow / Always allow while Muse works your News Feed.",
+  "permissions": ["alarms", "storage", "tabs", "scripting", "webNavigation", "cookies"],
   "host_permissions": [
     "https://muse.ai/*",
-    "https://*.muse.ai/*"
+    "https://*.muse.ai/*",
+    "https://www.facebook.com/*",
+    "https://facebook.com/*"
   ],
   "background": {
     "service_worker": "background.js"

@@ -32,6 +32,9 @@ async function loadStatus() {
     const local = res.local || {};
 
     document.getElementById("enabled").checked = !!s.enabled;
+    document.getElementById("doLike").checked = s.doLike !== false;
+    document.getElementById("doComment").checked = s.doComment !== false;
+    document.getElementById("extraNotes").value = s.extraNotes || "";
 
     document.getElementById("intervalMode").value = s.intervalMode || "fixed";
     document.getElementById("intervalMinutes").value = s.intervalMinutes ?? 10;
@@ -76,6 +79,9 @@ async function saveFromUi() {
 
   await chrome.storage.sync.set({
     enabled: document.getElementById("enabled").checked,
+    doLike: document.getElementById("doLike").checked,
+    doComment: document.getElementById("doComment").checked,
+    extraNotes: document.getElementById("extraNotes").value.trim(),
     intervalMode: document.getElementById("intervalMode").value,
     intervalMinutes: Math.max(0.1, num("intervalMinutes", 10)),
     intervalMinMinutes: Math.max(0.1, intervalMin),
@@ -94,12 +100,23 @@ async function saveFromUi() {
   await loadStatus();
 }
 
-["enabled", "intervalMode", "pollMode", "cooldownMode", "preferAlwaysAllow", "sendChatApprove"].forEach((id) => {
+[
+  "enabled",
+  "doLike",
+  "doComment",
+  "intervalMode",
+  "pollMode",
+  "cooldownMode",
+  "preferAlwaysAllow",
+  "sendChatApprove",
+].forEach((id) => {
   document.getElementById(id).addEventListener("change", async () => {
     syncModeUi();
     await saveFromUi();
   });
 });
+
+document.getElementById("extraNotes").addEventListener("change", saveFromUi);
 
 [
   "intervalMinutes",
@@ -126,4 +143,32 @@ document.getElementById("runNow").addEventListener("click", async () => {
   setTimeout(loadStatus, 500);
 });
 
-loadStatus();
+document.getElementById("sendToMuse").addEventListener("click", async () => {
+  const statusEl = document.getElementById("status");
+  if (!document.getElementById("doLike").checked && !document.getElementById("doComment").checked) {
+    statusEl.textContent = "Pick Like and/or Comment first.";
+    return;
+  }
+  statusEl.textContent = "Sending instructions to Muse…";
+  await saveFromUi();
+  const res = await chrome.runtime.sendMessage({ type: "BUILD_AND_SEND_ENGAGEMENT" });
+  statusEl.textContent = res?.ok
+    ? "Sent to Muse. Leave the Muse tab open — approvals will run automatically."
+    : `Could not send: ${res?.reason || "unknown"}. Open Muse chat and try again.`;
+});
+
+document.getElementById("openSetup").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "OPEN_SETUP" });
+});
+
+loadStatus().then(async () => {
+  try {
+    const { setupCompleted } = await chrome.storage.sync.get({ setupCompleted: false });
+    if (!setupCompleted) {
+      document.getElementById("status").textContent =
+        "First-time setup recommended — open the setup guide below.";
+    }
+  } catch {
+    // ignore
+  }
+});

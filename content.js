@@ -411,12 +411,61 @@
     return { clicked, reviewed, chatApprove, chatReason, source: options.source || "unknown" };
   }
 
+  async function sendChatMessage(text) {
+    const message = String(text || "").trim();
+    if (!message) return { sent: 0, reason: "empty" };
+
+    const input = findMessageInput();
+    if (!input) return { sent: 0, reason: "no-input" };
+
+    const existing = getInputText(input);
+    if (existing && existing.length > 0 && existing !== message) {
+      // Prefer not to wipe a draft the user is typing.
+      if (existing.length > 2 && !message.startsWith(existing)) {
+        return { sent: 0, reason: "input-busy" };
+      }
+    }
+
+    setInputText(input, message);
+    await new Promise((r) => setTimeout(r, 350));
+
+    const sendBtn = findSendButton();
+    if (sendBtn) {
+      clickElement(sendBtn, true);
+      return { sent: 1, reason: "sent-button" };
+    }
+
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        code: "Enter",
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+      })
+    );
+    input.dispatchEvent(
+      new KeyboardEvent("keyup", {
+        key: "Enter",
+        code: "Enter",
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+      })
+    );
+    return { sent: 1, reason: "sent-enter" };
+  }
+
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === "RUN_AUTO_APPROVE") {
       runAutoApprove({
         source: message.source || "message",
         forceChatApprove: !!message.forceChatApprove,
       }).then(sendResponse);
+      return true;
+    }
+    if (message?.type === "SEND_CHAT_MESSAGE") {
+      sendChatMessage(message.text).then(sendResponse);
       return true;
     }
     return false;

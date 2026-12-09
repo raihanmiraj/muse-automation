@@ -5,6 +5,10 @@ const DEFAULTS = {
   enabled: true,
   preferAlwaysAllow: true,
   sendChatApprove: true,
+  setupCompleted: false,
+  doLike: true,
+  doComment: true,
+  extraNotes: "",
 
   intervalMode: "fixed",
   intervalMinutes: 10,
@@ -168,8 +172,83 @@ async function runOnMuseTabs() {
   return { ok: true, notified, chatApprove, clicked, targets: targets.length };
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
+function openSetupGuide() {
+  const url = chrome.runtime.getURL("setup.html");
+  chrome.tabs.create({ url, active: true });
+}
+
+async function openMuseTab() {
+  const tabs = await chrome.tabs.query({});
+  const existing = tabs.find((t) => isMuseUrl(t.url));
+  if (existing?.id) {
+    await chrome.tabs.update(existing.id, { active: true });
+    if (existing.windowId) {
+      await chrome.windows.update(existing.windowId, { focused: true });
+    }
+    return existing;
+  }
+  return chrome.tabs.create({ url: "https://muse.ai/", active: true });
+}
+
+async function checkFacebookLogin() {
+  try {
+    const cookie =
+      (await chrome.cookies.get({ url: "https://www.facebook.com", name: "c_user" })) ||
+      (await chrome.cookies.get({ url: "https://facebook.com", name: "c_user" }));
+    return { loggedIn: !!cookie?.value };
+  } catch (err) {
+    return { loggedIn: false, error: String(err?.message || err) };
+  }
+}
+
+async function sendMusePrompt(prompt, { openIfMissing = true } = {}) {
+  const text = String(prompt || "").trim();
+  if (!text) return { ok: false, reason: "empty-prompt" };
+
+  let targets = await collectMuseTargets();
+  if (!targets.length && openIfMissing) {
+    await openMuseTab();
+  }
+
+  // Muse chat / side panel can take a few seconds to mount.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    targets = await collectMuseTargets();
+    if (!targets.length) {
+      await new Promise((r) => setTimeout(r, 1000));
+      continue;
+    }
+
+    targets.sort((a, b) => a.frameId - b.frameId);
+
+    for (const target of targets) {
+      const res = await pingTarget(target, {
+        type: "SEND_CHAT_MESSAGE",
+        text,
+      });
+      if (res?.sent) {
+        await chrome.storage.local.set({
+          lastPromptAt: Date.now(),
+          lastPromptPreview: text.slice(0, 240),
+        });
+        return { ok: true, url: target.url, frameId: target.frameId };
+      }
+    }
+
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+
+  return {
+    ok: false,
+    reason: targets.length ? "send-failed" : "no-muse-tab",
+    targets: targets.length,
+  };
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
   await ensureAlarm();
+  if (details.reason === "install") {
+    openSetupGuide();
+  }
 });
 
 chrome.runtime.onStartup.addListener(async () => {
@@ -218,10 +297,59 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         "lastRunDetails",
         "nextRunAt",
         "nextDelayMinutes",
+        "lastPromptAt",
+        "lastPromptPreview",
       ]),
     ]).then(([settings, local]) => {
       sendResponse({ settings, local });
     });
+    return true;
+  }
+  if (message?.type === "CHECK_FACEBOOK") {
+    checkFacebookLogin().then(sendResponse);
+    return true;
+  }
+  if (message?.type === "OPEN_MUSE") {
+    openMuseTab().then((tab) => sendResponse({ ok: true, tabId: tab?.id }));
+    return true;
+  }
+  if (message?.type === "OPEN_SETUP") {
+    openSetupGuide();
+    sendResponse({ ok: true });
+    return false;
+  }
+  if (message?.type === "SEND_MUSE_PROMPT") {
+    sendMusePrompt(message.prompt, { openIfMissing: message.openIfMissing !== false }).then(
+      sendResponse
+    );
+    return true;
+  }
+  if (message?.type === "BUILD_AND_SEND_ENGAGEMENT") {
+    getSettings()
+      .then(async (settings) => {
+        const doLike = settings.doLike !== false;
+        const doComment = settings.doComment !== false;
+        const actions = [];
+        if (doLike) actions.push("like");
+        if (doComment) actions.push("leave a short natural comment");
+        if (!actions.length) return { ok: false, reason: "no-actions" };
+
+        const actionText =
+          actions.length === 1 ? actions[0] : `${actions[0]} and ${actions[1]}`;
+        const lines = [
+          "Please open Facebook News Feed.",
+          "Scroll slowly and look at posts one by one.",
+          `For each suitable post, ${actionText}.`,
+          "Work carefully and ask for approval before each action.",
+          "Keep going until I say stop.",
+        ];
+        const notes = String(settings.extraNotes || "").trim();
+        if (notes) lines.push(`Extra notes: ${notes}`);
+
+        await chrome.storage.sync.set({ enabled: true });
+        return sendMusePrompt(lines.join("\n"), { openIfMissing: true });
+      })
+      .then(sendResponse);
     return true;
   }
   return false;

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Muse Auto Approve — Setup Guide</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero">
+        <p class="eyebrow">Welcome</p>
+        <h1>Muse Auto Approve</h1>
+        <p class="lede">
+          A short setup so Muse can engage your Facebook feed while this extension
+          quietly approves Allow cards for you.
+        </p>
+      </header>
+
+      <nav class="steps" aria-label="Setup steps">
+        <button type="button" class="step-dot active" data-goto="0">1</button>
+        <button type="button" class="step-dot" data-goto="1">2</button>
+        <button type="button" class="step-dot" data-goto="2">3</button>
+        <button type="button" class="step-dot" data-goto="3">4</button>
+      </nav>
+
+      <!-- Step 0: What this does -->
+      <section class="panel active" data-step="0">
+        <h2>What happens after setup</h2>
+        <ol class="checklist">
+          <li>You tell Muse whether to <strong>Like</strong>, <strong>Comment</strong>, or both.</li>
+          <li>We send that instruction into the Muse chat for you.</li>
+          <li>Muse opens Facebook News Feed and works post by post.</li>
+          <li>Whenever Muse asks for Allow / Approve, this extension clicks it automatically.</li>
+        </ol>
+        <p class="hint">Keep a Muse chat tab (or side panel) open while it runs.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="next0">Continue</button>
+        </div>
+      </section>
+
+      <!-- Step 1: Facebook check -->
+      <section class="panel" data-step="1">
+        <h2>Is Facebook ready?</h2>
+        <p class="hint">We check whether you’re logged into Facebook in this browser.</p>
+        <div id="fbStatus" class="status-card pending">Checking Facebook…</div>
+        <div class="actions">
+          <button type="button" class="ghost" id="openFacebook">Open Facebook</button>
+          <button type="button" class="ghost" id="recheckFb">Recheck</button>
+          <button type="button" class="primary" id="next1" disabled>Continue</button>
+        </div>
+        <p class="hint">
+          Also make sure Facebook is connected inside Muse (Muse settings → tools / connections).
+        </p>
+      </section>
+
+      <!-- Step 2: Like / Comment -->
+      <section class="panel" data-step="2">
+        <h2>What should Muse do?</h2>
+        <p class="hint">Pick one or both. You can change this later from the extension popup.</p>
+        <label class="choice">
+          <input id="doLike" type="checkbox" checked />
+          <span>
+            <strong>Like posts</strong>
+            <em>React on posts as Muse scrolls the News Feed</em>
+          </span>
+        </label>
+        <label class="choice">
+          <input id="doComment" type="checkbox" checked />
+          <span>
+            <strong>Leave comments</strong>
+            <em>Short, natural comments — Muse will draft them for approval</em>
+          </span>
+        </label>
+        <label class="field">
+          <span>Optional extra notes for Muse</span>
+          <textarea id="extraNotes" rows="3" placeholder="e.g. skip ads, keep comments friendly, max 10 posts…"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" class="ghost" id="back2">Back</button>
+          <button type="button" class="primary" id="next2">Continue</button>
+        </div>
+      </section>
+
+      <!-- Step 3: Send to Muse + enable -->
+      <section class="panel" data-step="3">
+        <h2>Send to Muse & turn on auto-approve</h2>
+        <p class="hint">Preview of the message we’ll put in the Muse chat box:</p>
+        <pre id="promptPreview" class="preview"></pre>
+        <div id="sendStatus" class="status-card pending hidden"></div>
+        <div class="actions">
+          <button type="button" class="ghost" id="back3">Back</button>
+          <button type="button" class="ghost" id="openMuse">Open Muse</button>
+          <button type="button" class="primary" id="finish">Send & start</button>
+        </div>
+        <p class="hint">
+          After sending, leave Muse open. Approvals will appear slowly and get clicked
+          automatically while Enabled stays on.
+        </p>
+      </section>
+
+      <footer>
+        <button type="button" class="linkish" id="skipSetup">Skip for now — open settings</button>
+      </footer>
+    </div>
+    <script src="setup.js"></script>
+  </body>
+</html>
