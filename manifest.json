@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Muse Auto Approve",
+  "version": "1.2.0",
+  "description": "Auto-clicks Allow / Always allow on Muse approval cards. Fixed or random intervals for checks, page poll, and cooldown.",
+  "permissions": ["alarms", "storage", "tabs", "scripting", "webNavigation"],
+  "host_permissions": [
+    "https://muse.ai/*",
+    "https://*.muse.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Muse Auto Approve",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://muse.ai/*",
+        "https://*.muse.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

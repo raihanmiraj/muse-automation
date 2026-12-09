@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Muse Auto Approve</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Muse Auto Approve</h1>
+        <p class="subtitle">Allow cards + chat approve</p>
+      </header>
+
+      <label class="row">
+        <span>Enabled</span>
+        <input id="enabled" type="checkbox" />
+      </label>
+
+      <section class="block">
+        <div class="block-title">Main check (minutes)</div>
+        <label class="row">
+          <span>Mode</span>
+          <select id="intervalMode">
+            <option value="fixed">Fixed</option>
+            <option value="random">Random range</option>
+          </select>
+        </label>
+        <label class="row fixed-only interval-fields">
+          <span>Every</span>
+          <span class="inline">
+            <input id="intervalMinutes" type="number" min="0.1" max="180" step="0.1" />
+            <em>min</em>
+          </span>
+        </label>
+        <label class="row random-only interval-fields">
+          <span>Between</span>
+          <span class="inline">
+            <input id="intervalMinMinutes" type="number" min="0.1" max="180" step="0.1" />
+            <em>–</em>
+            <input id="intervalMaxMinutes" type="number" min="0.1" max="180" step="0.1" />
+            <em>min</em>
+          </span>
+        </label>
+      </section>
+
+      <section class="block">
+        <div class="block-title">Page poll (seconds)</div>
+        <label class="row">
+          <span>Mode</span>
+          <select id="pollMode">
+            <option value="fixed">Fixed</option>
+            <option value="random">Random range</option>
+          </select>
+        </label>
+        <label class="row fixed-only poll-fields">
+          <span>Every</span>
+          <span class="inline">
+            <input id="pollSeconds" type="number" min="1" max="600" step="1" />
+            <em>sec</em>
+          </span>
+        </label>
+        <label class="row random-only poll-fields">
+          <span>Between</span>
+          <span class="inline">
+            <input id="pollMinSeconds" type="number" min="1" max="600" step="1" />
+            <em>–</em>
+            <input id="pollMaxSeconds" type="number" min="1" max="600" step="1" />
+            <em>sec</em>
+          </span>
+        </label>
+      </section>
+
+      <section class="block">
+        <div class="block-title">Click cooldown (seconds)</div>
+        <label class="row">
+          <span>Mode</span>
+          <select id="cooldownMode">
+            <option value="fixed">Fixed</option>
+            <option value="random">Random range</option>
+          </select>
+        </label>
+        <label class="row fixed-only cooldown-fields">
+          <span>Wait</span>
+          <span class="inline">
+            <input id="cooldownSeconds" type="number" min="1" max="120" step="1" />
+            <em>sec</em>
+          </span>
+        </label>
+        <label class="row random-only cooldown-fields">
+          <span>Between</span>
+          <span class="inline">
+            <input id="cooldownMinSeconds" type="number" min="1" max="120" step="1" />
+            <em>–</em>
+            <input id="cooldownMaxSeconds" type="number" min="1" max="120" step="1" />
+            <em>sec</em>
+          </span>
+        </label>
+      </section>
+
+      <label class="row">
+        <span>Prefer Always allow</span>
+        <input id="preferAlwaysAllow" type="checkbox" />
+      </label>
+
+      <label class="row">
+        <span>Send chat “approve”</span>
+        <input id="sendChatApprove" type="checkbox" />
+      </label>
+
+      <button id="runNow" type="button">Run now</button>
+
+      <p id="status" class="status">Loading…</p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Muse Auto Approve Mock</title>
+    <style>
+      body { font-family: system-ui, sans-serif; padding: 24px; }
+      .card {
+        border: 1px solid #ccc;
+        border-radius: 12px;
+        padding: 16px;
+        max-width: 420px;
+        margin-bottom: 16px;
+      }
+      button { margin-right: 8px; padding: 8px 12px; }
+      #log { white-space: pre-wrap; background: #111; color: #0f0; padding: 12px; min-height: 80px; }
+    </style>
+  </head>
+  <body>
+    <h1>Mock Muse approval cards</h1>
+    <p>Open this via a muse.ai URL rewrite isn’t needed — paste this markup into DevTools on muse.ai, or load content.js manually.</p>
+
+    <div data-testid="hatch-inline-approval-card" class="card" id="card1">
+      <p>Allow Muse to access example.com?</p>
+      <button id="deny1">Deny</button>
+      <button id="allow1">Allow</button>
+      <button id="always1">Always allow</button>
+    </div>
+
+    <div class="card" id="card2">
+      <p>Allow Muse to send this message?</p>
+      <button id="deny2">Don't send</button>
+      <button id="send2">Send</button>
+    </div>
+
+    <h2>Click log</h2>
+    <div id="log"></div>
+
+    <script>
+      const log = document.getElementById("log");
+      function track(id) {
+        document.getElementById(id).addEventListener("click", () => {
+          log.textContent += `clicked ${id} @ ${new Date().toISOString()}\n`;
+        });
+      }
+      ["deny1", "allow1", "always1", "deny2", "send2"].forEach(track);
+
+      // Minimal copy of matcher from content.js for offline verification
+      const ALLOW_LABELS = [
+        /^always allow$/i,
+        /^always allow for this (conversation|task|site)$/i,
+        /^allow for this (conversation|task|site)$/i,
+        /^allow once$/i,
+        /^allow$/i,
+        /^send$/i,
+        /^approve$/i,
+      ];
+      function score(label) {
+        const i = ALLOW_LABELS.findIndex((re) => re.test(label.trim()));
+        return i === -1 ? -1 : 100 - i;
+      }
+      function autoClick() {
+        const card = document.querySelector('[data-testid="hatch-inline-approval-card"]');
+        const buttons = [...card.querySelectorAll("button")];
+        let best = null, bestScore = -1;
+        for (const btn of buttons) {
+          const s = score(btn.textContent);
+          if (s > bestScore) { bestScore = s; best = btn; }
+        }
+        if (best) best.click();
+      }
+      setTimeout(autoClick, 300);
+    </script>
+  </body>
+</html>
